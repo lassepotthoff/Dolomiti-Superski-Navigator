@@ -1,4 +1,4 @@
-const SHELL_CACHE = "dolomiti-viewer-shell-v8";
+const SHELL_CACHE = "dolomiti-viewer-shell-v9";
 const TILE_CACHE = "dolomiti-viewer-tiles-v2";
 
 const SHELL_ASSETS = ["./", "./index.html"];
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Cache visited vector/DEM/raster map tiles & fonts for offline resilience on the mountain
+  // Cache visited & preloaded vector/DEM/raster map tiles, TileJSON & fonts for offline mountain use
   if (
     url.hostname.includes("openfreemap.org") ||
     url.hostname.includes("elevation-tiles-prod") ||
@@ -54,7 +54,7 @@ self.addEventListener("fetch", (event) => {
   ) {
     event.respondWith(
       caches.open(TILE_CACHE).then(async (cache) => {
-        const cached = await cache.match(req);
+        const cached = await cache.match(req, { ignoreVary: true });
         if (cached) return cached;
         try {
           const resp = await fetch(req);
@@ -81,7 +81,11 @@ self.addEventListener("fetch", (event) => {
           }
           return resp;
         } catch {
-          return (await cache.match(req)) || (await cache.match("./index.html")) || Response.error();
+          return (
+            (await cache.match(req, { ignoreSearch: true })) ||
+            (await cache.match("./index.html")) ||
+            Response.error()
+          );
         }
       })
     );
